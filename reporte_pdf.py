@@ -90,6 +90,6 @@ def generar_pdf(diag, nivel, motivos, respuestas, filas, total) -> bytes:
 
     pdf.ln(4)
     pdf.set_font("Helvetica", "B", 10)
-    parrafo("IMPORTANTE: Este informe es una orientación generada con inteligencia artificial (Claude, de Anthropic). "
+    parrafo("IMPORTANTE: Este informe es una orientación generada con inteligencia artificial (Gemini, de Google). "
             "No es un peritaje ni reemplaza la evaluación de un ingeniero civil colegiado. La decisión final es suya.")
     return bytes(pdf.output())
