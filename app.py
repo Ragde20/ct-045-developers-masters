@@ -1,6 +1,8 @@
 """Casa Segura: revisión sísmica de viviendas autoconstruidas con IA (ConstruThon AECODE 2026)."""
+import base64
 import json
 import os
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -17,6 +19,13 @@ TEXTO = {
     "amarillo": "Hay problemas que conviene corregir pronto",
     "rojo": "Riesgo alto en un sismo: busque un ingeniero cuanto antes",
 }
+
+# ---------------- Imagen del mapa del Perú (assets/mapa_peru.png) ----------------
+MAPA_PATH = Path(__file__).parent / "assets" / "mapa_peru.png"
+try:
+    MAPA_B64 = base64.b64encode(MAPA_PATH.read_bytes()).decode()
+except FileNotFoundError:
+    MAPA_B64 = ""  # si falta la imagen, la app sigue funcionando sin mapa
 
 # ---------------- Estilos visuales (Identidad Perú, alerta y botones 3D) ----------------
 st.markdown(
@@ -63,15 +72,25 @@ st.markdown(
         border-bottom: 3px solid #991B1B;
     }
 
-    /* Relieve del mapa del Perú y bandera en el fondo derecho */
+    /* Mapa del Perú (imagen) en la esquina superior derecha */
     .cs-bg-peru-art {
         position: absolute;
         top: 0;
         right: 0;
         height: 100%;
-        width: 440px;
+        width: auto;
+        max-width: 46%;
+        object-fit: cover;
+        object-position: center;
         pointer-events: none;
-        opacity: 0.92;
+        z-index: 1;
+        /* Difumina el borde izquierdo para que se funda con el fondo rojo */
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 40%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 40%);
+    }
+
+    @media (max-width: 640px) {
+        .cs-bg-peru-art { opacity: 0.45; }
     }
 
     .cs-hero-inner {
@@ -272,33 +291,15 @@ def boton_audio(texto: str):
 
 
 # ---------------- Encabezado ----------------
+MAPA_IMG = (
+    f'<img class="cs-bg-peru-art" src="data:image/png;base64,{MAPA_B64}" alt="" />'
+    if MAPA_B64
+    else ""
+)
+
 st.markdown(
-"""<div class="cs-hero-full">
-<svg class="cs-bg-peru-art" viewBox="0 0 440 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-<defs>
-<linearGradient id="peruLand" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#D4A359" stop-opacity="0.72"/>
-<stop offset="45%" stop-color="#849B4E" stop-opacity="0.68"/>
-<stop offset="100%" stop-color="#3F6212" stop-opacity="0.78"/>
-</linearGradient>
-<linearGradient id="andesRidge" x1="0%" y1="0%" x2="100%" y2="0%">
-<stop offset="0%" stop-color="#FDE68A" stop-opacity="0.6"/>
-<stop offset="100%" stop-color="#78350F" stop-opacity="0.65"/>
-</linearGradient>
-<filter id="dropShadow" x="-10%" y="-10%" width="130%" height="130%">
-<feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.38"/>
-</filter>
-</defs>
-<path d="M165,-10 L215,12 L208,45 L255,75 L315,130 L292,175 L335,235 L285,295 L235,330 L195,285 L150,220 L102,155 L75,80 L118,22 Z" fill="url(#peruLand)" stroke="#FDE68A" stroke-width="2" stroke-opacity="0.55"/>
-<path d="M128,45 Q165,120 205,190 T262,295" fill="none" stroke="url(#andesRidge)" stroke-width="18" stroke-linecap="round"/>
-<g transform="translate(325, 16)" filter="url(#dropShadow)">
-<rect x="0" y="0" width="90" height="60" rx="6" fill="#FFFFFF" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"/>
-<path d="M0,6 Q0,0 6,0 L30,0 L30,60 L6,60 Q0,60 0,54 Z" fill="#D91023"/>
-<path d="M60,0 L84,0 Q90,0 90,6 L90,54 Q90,60 84,60 L60,60 Z" fill="#D91023"/>
-<circle cx="45" cy="30" r="9" fill="#15803D" fill-opacity="0.22" stroke="#15803D" stroke-width="1.5"/>
-<circle cx="45" cy="30" r="5" fill="#EAB308"/>
-</g>
-</svg>
+f"""<div class="cs-hero-full">
+{MAPA_IMG}
 <div class="cs-hero-inner">
 <div class="cs-brand-row">
 <div class="cs-house-badge">🏠</div>
