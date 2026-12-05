@@ -21,9 +21,9 @@ TEXTO = {
 
 def api_key() -> str | None:
     try:
-        return st.secrets["ANTHROPIC_API_KEY"]
+        return st.secrets["GEMINI_API_KEY"]
     except Exception:
-        return os.environ.get("ANTHROPIC_API_KEY")
+        return os.environ.get("GEMINI_API_KEY")
 
 
 def boton_audio(texto: str):
@@ -88,7 +88,7 @@ if enviar:
             st.stop()
         key = api_key()
         if not key:
-            st.error("Falta configurar la clave de la IA (ANTHROPIC_API_KEY). Prueba el caso de ejemplo.")
+            st.error("Falta configurar la clave de la IA (GEMINI_API_KEY). Prueba el caso de ejemplo.")
             st.stop()
         respuestas = {
             "Número de pisos": int(pisos),
@@ -163,4 +163,4 @@ if "resultado" in st.session_state:
     )
 
 st.divider()
-st.caption("Casa Segura · ConstruThon AECODE 2026 · IA: Claude (Anthropic) · Basado en criterios de la Norma E.070 y E.030 del RNE.")
+st.caption("Casa Segura · ConstruThon AECODE 2026 · IA: Gemini (Google) · Basado en criterios de la Norma E.070 y E.030 del RNE.")

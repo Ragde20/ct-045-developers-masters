@@ -1,7 +1,7 @@
 """Casa Segura: motor de análisis.
 
 Flujo (3 pasos encadenados):
-  1. Claude (visión) revisa las fotos + respuestas y devuelve un diagnóstico estructurado.
+  1. Gemini (visión) revisa las fotos + respuestas y devuelve un diagnóstico estructurado.
   2. Reglas fijas (criterios de autoconstrucción / Norma E.070) verifican y, si hace falta,
      suben el nivel de riesgo. La IA nunca puede bajar lo que dicen las reglas.
   3. El presupuesto se calcula en Python con la tabla de precios (precios.csv):
@@ -9,7 +9,6 @@ Flujo (3 pasos encadenados):
 """
 from __future__ import annotations
 
-import base64
 import csv
 import io
 import os
@@ -19,8 +18,11 @@ from typing import List, Literal
 from PIL import Image
 from pydantic import BaseModel
 
-MODELO = os.environ.get("CASA_SEGURA_MODEL", "claude-opus-5-5")
-ESFUERZO = os.environ.get("CASA_SEGURA_EFFORT", "low")  # low = respuesta rápida para la demo
+# Modelo principal y de respaldo (ambos con capa gratuita en Google AI Studio).
+MODELOS = [
+    os.environ.get("CASA_SEGURA_MODEL", "gemini-3.8-flash"),
+    os.environ.get("CASA_SEGURA_MODEL_RESPALDO", "gemini-3.5-flash-lite"),
+]
 NIVELES = ["verde", "amarillo", "rojo"]
 
 
@@ -93,39 +95,46 @@ Catálogo de materiales (id: descripción):
 """
 
 
-def _preparar_imagen(datos: bytes, lado_max: int = 1400) -> str:
+def _preparar_imagen(datos: bytes, lado_max: int = 1400) -> bytes:
     img = Image.open(io.BytesIO(datos))
     img = img.convert("RGB")
     img.thumbnail((lado_max, lado_max))
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=85)
-    return base64.standard_b64encode(buf.getvalue()).decode()
+    return buf.getvalue()
 
 
 def analizar_con_ia(fotos: list[bytes], respuestas: dict, api_key: str) -> Diagnostico:
-    import anthropic
+    """Paso 1: Gemini (visión) devuelve un diagnóstico estructurado con el esquema Diagnostico."""
+    from google import genai
+    from google.genai import types
 
-    client = anthropic.Anthropic(api_key=api_key)
+    client = genai.Client(api_key=api_key)
     contenido: list = []
     for i, foto in enumerate(fotos, 1):
-        contenido.append({"type": "text", "text": f"Foto {i}:"})
-        contenido.append(
-            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": _preparar_imagen(foto)}}
-        )
+        contenido.append(f"Foto {i}:")
+        contenido.append(types.Part.from_bytes(data=_preparar_imagen(foto), mime_type="image/jpeg"))
     datos = "\n".join(f"- {k}: {v}" for k, v in respuestas.items())
-    contenido.append({"type": "text", "text": f"Respuestas del dueño:\n{datos}\n\nAnaliza la vivienda y devuelve el diagnóstico."})
+    contenido.append(f"Respuestas del dueño:\n{datos}\n\nAnaliza la vivienda y devuelve el diagnóstico.")
 
-    resp = client.messages.parse(
-        model=MODELO,
-        max_tokens=16000,
-        system=_prompt_sistema(),
-        output_config={"effort": ESFUERZO},
-        messages=[{"role": "user", "content": contenido}],
-        output_format=Diagnostico,
+    config = types.GenerateContentConfig(
+        system_instruction=_prompt_sistema(),
+        response_mime_type="application/json",
+        response_schema=Diagnostico,
     )
-    if resp.stop_reason == "refusal" or resp.parsed_output is None:
-        raise RuntimeError("La IA no pudo analizar estas fotos. Prueba con otras fotos de la estructura.")
-    return resp.parsed_output
+    ultimo_error = None
+    # Si el modelo principal está saturado o sin cupo gratuito, se intenta con el de respaldo.
+    for modelo in MODELOS:
+        try:
+            resp = client.models.generate_content(model=modelo, contents=contenido, config=config)
+            if isinstance(resp.parsed, Diagnostico):
+                return resp.parsed
+            if resp.text:
+                return Diagnostico.model_validate_json(resp.text)
+            ultimo_error = RuntimeError("La IA no devolvió un diagnóstico para estas fotos.")
+        except Exception as e:  # cupo agotado, modelo no disponible, etc.
+            ultimo_error = e
+    raise RuntimeError(f"La IA no pudo analizar las fotos. Intenta de nuevo en un minuto. Detalle: {ultimo_error}")
 
 
 # ---------- Paso 2: reglas fijas ----------
