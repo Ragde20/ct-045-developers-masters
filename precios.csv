@@ -1,0 +1,17 @@
+id,material,unidad,precio_soles
+cemento,Cemento Portland tipo I (bolsa 42.5 kg),bolsa,32
+fierro_38,Fierro corrugado 3/8" (varilla 9 m),varilla,30
+fierro_12,Fierro corrugado 1/2" (varilla 9 m),varilla,52
+fierro_14,Fierro liso 1/4" para estribos (varilla 9 m),varilla,12
+alambre,Alambre negro N.° 16,kg,7
+arena_gruesa,Arena gruesa,m3,70
+piedra,Piedra chancada 1/2",m3,85
+ladrillo_kk,Ladrillo King Kong macizo 18 huecos,unidad,1.3
+malla,Malla electrosoldada para enchape de muros,m2,25
+epoxico,Puente de adherencia epóxico,kg,80
+anticorrosivo,Convertidor de óxido / anticorrosivo para fierro,galon,45
+encofrado,Madera para encofrado (tabla),unidad,18
+impermeabilizante,Impermeabilizante para muros y techo,galon,48
+maestro,Mano de obra: maestro de obra,dia,120
+operario,Mano de obra: ayudante,dia,80
+ingeniero,Visita de ingeniero civil colegiado (evaluación),visita,350
